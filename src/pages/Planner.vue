@@ -563,7 +563,7 @@ export default {
         : ''
       const id = raw || (this.dragging || {}).id
       // Anything can be dropped here, such as text from another page.
-      if (this.byId[id]) {
+      if (Object.prototype.hasOwnProperty.call(this.byId, id)) {
         this.$store.dispatch('plan/place', {
           day,
           id,

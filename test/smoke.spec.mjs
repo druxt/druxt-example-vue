@@ -101,15 +101,18 @@ test('a recipe can be placed with the keyboard alone', async ({ page }) => {
 test('dropping anything but a recipe places nothing', async ({ page }) => {
   await page.goto('/')
   await expect(rows(page).first()).toBeVisible()
-  await page
-    .locator('[data-testid="mp-day"][data-day="Thu"]')
-    .evaluate((element) => {
-      const dataTransfer = new DataTransfer()
-      dataTransfer.setData('text/plain', 'hello')
-      element.dispatchEvent(
-        new DragEvent('drop', { dataTransfer, bubbles: true }),
-      )
-    })
+  // `constructor` is a name every object has, and not a recipe's.
+  for (const text of ['hello', 'constructor']) {
+    await page
+      .locator('[data-testid="mp-day"][data-day="Thu"]')
+      .evaluate((element, dropped) => {
+        const dataTransfer = new DataTransfer()
+        dataTransfer.setData('text/plain', dropped)
+        element.dispatchEvent(
+          new DragEvent('drop', { dataTransfer, bubbles: true }),
+        )
+      }, text)
+  }
   await expect(count(page)).toHaveText('0')
 })
 
