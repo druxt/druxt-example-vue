@@ -1,0 +1,130 @@
+// The Meal Planner on the Umami mock: the library arrives from Drupal's
+// JSON:API through Druxt's store, and the plan's totals follow each change.
+import { expect, test } from '@playwright/test'
+
+const rows = (page) => page.getByTestId('mp-row')
+const count = (page) => page.getByTestId('mp-week-count')
+
+test('the recipe library comes from Drupal, through this origin alone', async ({
+  page,
+  baseURL,
+}) => {
+  const elsewhere = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (
+      url.protocol.startsWith('http') &&
+      url.origin !== new URL(baseURL).origin
+    )
+      elsewhere.push(request.url())
+  })
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Meal Planner',
+  )
+  await expect(rows(page).first()).toBeVisible()
+  expect(await rows(page).count()).toBeGreaterThanOrEqual(10)
+
+  // A thumbnail is one of Drupal's files, so it has to load, not just be
+  // in the page.
+  const image = rows(page).first().locator('img')
+  await expect(image).toBeVisible()
+  await expect
+    .poll(() => image.evaluate((element) => element.naturalWidth))
+    .toBeGreaterThan(0)
+
+  expect(elsewhere).toEqual([])
+})
+
+test('placing and removing recipes updates the totals', async ({ page }) => {
+  await page.goto('/')
+
+  // Select, then place: the path a touch screen or a keyboard takes.
+  await rows(page).first().click()
+  await expect(page.getByTestId('mp-selected-hint')).toBeVisible()
+  await page.locator('[data-testid="mp-day"][data-day="Mon"]').click()
+  await expect(
+    page.locator('[data-testid="mp-item"][data-day="Mon"]'),
+  ).toHaveCount(1)
+  await expect(count(page)).toHaveText('1')
+
+  // Dragging places through the same store action.
+  await rows(page)
+    .nth(1)
+    .dragTo(page.locator('[data-testid="mp-day"][data-day="Tue"]'))
+  await expect(
+    page.locator('[data-testid="mp-item"][data-day="Tue"]'),
+  ).toHaveCount(1)
+  await expect(count(page)).toHaveText('2')
+
+  await expect(page.getByTestId('mp-week-time')).not.toHaveText('0h 0m')
+  await expect(page.getByTestId('mp-shopping-item').first()).toBeVisible()
+
+  await page.getByTestId('mp-remove').first().click()
+  await expect(count(page)).toHaveText('1')
+})
+
+test('a category chip narrows the library', async ({ page }) => {
+  await page.goto('/')
+  await expect(rows(page).first()).toBeVisible()
+  const all = await rows(page).count()
+
+  await page.locator('[data-testid="mp-chip"][data-cat="Desserts"]').click()
+  await expect.poll(() => rows(page).count()).toBeLessThan(all)
+  expect(await rows(page).count()).toBeGreaterThan(0)
+})
+
+test('any other path is not found', async ({ page }) => {
+  await page.goto('/en/recipes')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')
+})
+
+test('a recipe can be placed with the keyboard alone', async ({ page }) => {
+  await page.goto('/')
+
+  const row = rows(page).first()
+  await row.focus()
+  await page.keyboard.press('Enter')
+  await expect(row).toHaveAttribute('aria-pressed', 'true')
+
+  // Tab goes on to a day, whose button places what is selected.
+  const day = page.getByRole('button', { name: /^Wed.*Place the selected/ })
+  await day.focus()
+  await page.keyboard.press('Space')
+  await expect(
+    page.locator('[data-testid="mp-item"][data-day="Wed"]'),
+  ).toHaveCount(1)
+  await expect(count(page)).toHaveText('1')
+})
+
+test('dropping anything but a recipe places nothing', async ({ page }) => {
+  await page.goto('/')
+  await expect(rows(page).first()).toBeVisible()
+  // `constructor` is a name every object has, and not a recipe's.
+  const day = page.locator('[data-testid="mp-day"][data-day="Thu"]')
+  const highlight = /bg-\[#fef2f0\]/
+  for (const text of ['hello', 'constructor']) {
+    await day.dispatchEvent('dragenter')
+    await expect(day).toHaveClass(highlight)
+    await day.evaluate((element, dropped) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', dropped)
+      element.dispatchEvent(
+        new DragEvent('drop', { dataTransfer, bubbles: true }),
+      )
+    }, text)
+    await expect(day).not.toHaveClass(highlight)
+  }
+  await expect(count(page)).toHaveText('0')
+})
+
+test('a thumbnail that is missing shows the original', async ({ page }) => {
+  await page.route('**/styles/**', (route) => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  const image = rows(page).first().locator('img')
+  await expect(image).toBeVisible()
+  await expect
+    .poll(() => image.evaluate((element) => element.naturalWidth))
+    .toBeGreaterThan(0)
+})
