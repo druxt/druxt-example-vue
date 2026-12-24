@@ -1,0 +1,43 @@
+---
+# GitHub Actions (.github/workflows/ci.yml) is the canonical CI. This
+# pipeline gives a GitLab mirror of the repository the same checks.
+
+stages:
+  - lint
+  - test
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+default:
+  tags: [docker]
+  timeout: 30m
+  interruptible: true
+
+lint:private:
+  stage: lint
+  image: node:22
+  script:
+    - npm run lint:private
+
+# The app in a browser, on the Umami mock its dev server starts. The image
+# carries the browsers of the Playwright release the lock file names.
+test:smoke:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.63.0-noble
+  needs: []
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm test
+    # The production build, which the dev server does not exercise.
+    - npm run build

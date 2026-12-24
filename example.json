@@ -1,0 +1,26 @@
+{
+  "name": "vue",
+  "title": "Vue",
+  "description": "Druxt's client and store in a Vue 2 app with no Nuxt: drag Umami's recipes onto a week, and the totals and shopping list follow.",
+  "poster": "docs/poster.webp",
+  "posterWide": "docs/poster-wide.webp",
+  "druxt": "1.0.x",
+  "renderer": "vue",
+  "rendererVersion": "2.7",
+  "ui": "tailwind",
+  "preset": "umami",
+  "drupal": false,
+  "features": ["client", "store", "no-nuxt"],
+  "drupalOnly": [],
+  "license": "MIT",
+  "links": {
+    "repository": "https://github.com/druxt/druxt-example-vue",
+    "stackblitz": "https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x"
+  },
+  "stackblitz": {
+    "repo": "druxt/druxt-example-vue",
+    "branch": "1.0.x",
+    "file": "src/pages/Planner.vue",
+    "view": "both"
+  }
+}
