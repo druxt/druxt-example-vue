@@ -1,43 +1,38 @@
 # Druxt example: Vue
 
-A meal planner built with [Druxt](https://druxtjs.org) in a Vue 2 app, with no Nuxt. Drag one of Umami's recipes onto a day of the week, and the total time, the busiest day, the category mix and the shopping list follow.
+A meal planner that uses [Druxt](https://druxtjs.org) in a plain Vue 2 app, without Nuxt. Drag a recipe onto a day, and the totals and shopping list follow.
 
-[Open in StackBlitz](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x)
+[![A week of recipes in the meal planner, with the recipe library, the totals and the shopping list](docs/plan.webp)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x)
 
-## What it shows
+## Try it
 
-- `DruxtClient` and Druxt's Vuex store module outside Nuxt. `src/main.js` does by hand what Druxt's Nuxt module does for a Nuxt site.
-- One Druxt dependency, the `druxt` package. The app reads recipes with the `druxt/getCollection` store action and renders them as plain HTML, so it needs none of the router, menu, entity or views packages.
-- Nuxt's `fetch()` hook, replaced by the mixin in `src/fetchMixin.js`. It is the only part of Nuxt the app has to stand in for.
-- Dragging, and a click or keyboard equivalent, through the same store action. Every total is derived from the plan in the store, with no further request.
-- Tailwind CSS utility classes for all of the styling.
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz_small.svg)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x)
 
-## Run it
+Or on your own machine, with Node.js 20 or later:
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app is at `http://localhost:3002`. It needs Node.js 20 or later.
+Open <http://localhost:3002>. The recipes are [recorded responses](https://www.npmjs.com/package/decoupled-drupal-mock) from Umami, Drupal's demo site, so you don't need a Drupal site.
 
-With no Drupal named, `npm run dev` starts [decoupled-drupal-mock](https://www.npmjs.com/package/decoupled-drupal-mock) with its Umami preset, a recording of Drupal's demo site, and reads that.
+## What it shows
 
-## Read a real Drupal
+- Druxt's client and Vuex store outside Nuxt, set up by hand in `src/main.js`
+- One Druxt dependency: the `druxt` package
+- Recipes read with one store action, `druxt/getCollection`, and drawn as plain HTML
+- Dragging, with a click and keyboard equivalent
 
-Set `DRUXT_BASE_URL` to the address of a Drupal site with the Umami demo content and the [Druxt module](https://www.drupal.org/project/druxt):
+## Use your own Drupal
 
 ```bash
-DRUXT_BASE_URL=https://cms.example.com npm run dev
+DRUXT_BASE_URL=https://drupal.example.com npm run dev
 ```
 
-The browser never calls Drupal itself. Vite's development server passes the JSON:API and file requests on, as `@nuxtjs/proxy` does for a Nuxt site, so the app works the same through a tunnel or an online editor. The recipe thumbnails use the `druxt_thumb_4_3` image style, which the backend has to provide. The mock answers a style's address with the original image.
+The site needs the Umami demo content, the [Druxt module](https://www.drupal.org/project/druxt) and the `druxt_thumb_4_3` image style.
 
-A build made with `npm run build` asks its own origin too, so the server in front of it has to pass `/jsonapi`, `/en/jsonapi` and `/sites/default/files` to Drupal.
-
-## Why Vite needs two workarounds
-
-The `druxt` package's entry exports its Nuxt module beside `DruxtClient` and `DruxtStore`. The Nuxt module imports Node's `path`, which a browser does not have, so `vite.config.js` aliases `path` to `path-browserify`. The module also ends with `require('../package.json')`. The development server reads that file in by itself, and for a production build `vite.config.js` replaces the call with an empty object. The app never calls the Nuxt module, so nothing reads the result.
+For a build made with `npm run build`, have your web server pass `/jsonapi`, `/en/jsonapi` and `/sites/default/files` to Drupal.
 
 ## Tests
 
@@ -45,8 +40,6 @@ The `druxt` package's entry exports its Nuxt module beside `DruxtClient` and `Dr
 npx playwright install chromium
 npm test
 ```
-
-`test/smoke.spec.mjs` starts the app on the mock and checks the library, placing and removing a recipe, the category filter and the not-found page.
 
 ## Licence
 
