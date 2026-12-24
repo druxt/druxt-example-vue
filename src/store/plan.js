@@ -114,9 +114,11 @@ export default {
      * @returns {string} Day label with the most minutes ('-' when empty).
      */
     busiestDay: (state, getters) =>
-      DAYS.slice().sort(
-        (a, b) => getters.dayMinutes(b) - getters.dayMinutes(a),
-      )[0],
+      getters.weekCount
+        ? DAYS.slice().sort(
+            (a, b) => getters.dayMinutes(b) - getters.dayMinutes(a),
+          )[0]
+        : '-',
 
     /**
      * @param {object} state - The module state.

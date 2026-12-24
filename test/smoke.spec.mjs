@@ -79,3 +79,46 @@ test('any other path is not found', async ({ page }) => {
   await page.goto('/en/recipes')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Not found')
 })
+
+test('a recipe can be placed with the keyboard alone', async ({ page }) => {
+  await page.goto('/')
+
+  const row = rows(page).first()
+  await row.focus()
+  await page.keyboard.press('Enter')
+  await expect(row).toHaveAttribute('aria-pressed', 'true')
+
+  // Tab goes on to a day, whose button places what is selected.
+  const day = page.getByRole('button', { name: /^Wed.*Place the selected/ })
+  await day.focus()
+  await page.keyboard.press('Space')
+  await expect(
+    page.locator('[data-testid="mp-item"][data-day="Wed"]'),
+  ).toHaveCount(1)
+  await expect(count(page)).toHaveText('1')
+})
+
+test('dropping anything but a recipe places nothing', async ({ page }) => {
+  await page.goto('/')
+  await expect(rows(page).first()).toBeVisible()
+  await page
+    .locator('[data-testid="mp-day"][data-day="Thu"]')
+    .evaluate((element) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', 'hello')
+      element.dispatchEvent(
+        new DragEvent('drop', { dataTransfer, bubbles: true }),
+      )
+    })
+  await expect(count(page)).toHaveText('0')
+})
+
+test('a thumbnail that is missing shows the original', async ({ page }) => {
+  await page.route('**/styles/**', (route) => route.fulfill({ status: 404 }))
+  await page.goto('/')
+  const image = rows(page).first().locator('img')
+  await expect(image).toBeVisible()
+  await expect
+    .poll(() => image.evaluate((element) => element.naturalWidth))
+    .toBeGreaterThan(0)
+})

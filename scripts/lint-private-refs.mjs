@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /** Development hosts that are meant to be here. */
 const ALLOWED = [
   /^localhost$/i,
-  /^127\./,
+  /^127(?:\.\d{1,3}){3}$/,
   /^::1$/,
   /\.ddev\.site$/i,
   /\.lndo\.site$/i,
@@ -38,21 +38,26 @@ const PRIVATE_HOST = [
 ]
 
 /**
- * Scheme, then the authority's host.
+ * The host after a scheme's `://`, or after `git@`. The scheme itself is not
+ * matched, since looking for one at every character makes a long line slow.
  *
  * Userinfo has to be stepped over rather than captured, because a git
  * remote usually carries it - `https://oauth2:TOKEN@host/path` - and
  * capturing `oauth2` instead of the host let the whole URL through.
  */
 const URL_HOST =
-  /(?:[a-z][a-z0-9+.-]*:\/\/(?:[^/@\s]*@)?|\bgit@)(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9._-]+)/g
+  /(?::\/\/(?:[^/?#@\s]*@)?|\bgit@)(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)/gi
 
 /** Every private host referenced by `text`, with the line it sits on. */
 export function findPrivateRefs(text) {
   const found = []
   text.split('\n').forEach((line, index) => {
     for (const match of line.matchAll(URL_HOST)) {
-      const host = match[1].replace(/^\[|\]$/g, '').replace(/[.:]+$/, '')
+      // A bracketed address is whole as written, colons at its end included.
+      // Any other host may have the sentence's punctuation after it.
+      const host = match[1].startsWith('[')
+        ? match[1].slice(1, -1)
+        : match[1].replace(/[.:]+$/, '')
       if (ALLOWED.some((pattern) => pattern.test(host))) {
         continue
       }
@@ -90,7 +95,11 @@ export function lintPrivateRefs(root = ROOT) {
     let text
     try {
       text = fs.readFileSync(absolute, 'utf8')
-    } catch {
+    } catch (error) {
+      // A submodule is listed as a file and is a directory, and a deleted file
+      // is listed until the deletion is staged. Any other failure would leave
+      // a file unread behind a clean result.
+      if (!['EISDIR', 'ENOENT'].includes(error.code)) throw error
       continue
     }
     if (text.includes('\0')) {

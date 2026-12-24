@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-The app is at `http://localhost:3002`. It needs Node.js 18 or later.
+The app is at `http://localhost:3002`. It needs Node.js 20 or later.
 
 With no Drupal named, `npm run dev` starts [decoupled-drupal-mock](https://www.npmjs.com/package/decoupled-drupal-mock) with its Umami preset, a recording of Drupal's demo site, and reads that.
 

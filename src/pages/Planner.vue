@@ -90,15 +90,21 @@
             data-testid="mp-row"
             :data-id="r.id"
             draggable="true"
+            role="button"
+            tabindex="0"
+            :aria-pressed="String(!!isSelected(r.id))"
             class="grid grid-cols-[56px_1fr] gap-3 px-[18px] py-3 border-b border-gray-100 cursor-grab items-center hover:bg-gray-50"
             @dragstart="onRowDragStart(r, $event)"
             @dragend="onDragEnd"
             @click="select(r.id)"
+            @keydown.enter.prevent="select(r.id)"
+            @keydown.space.prevent="select(r.id)"
           >
             <img
               :src="r.img"
-              :alt="r.title"
+              alt=""
               class="w-14 h-14 object-cover block pointer-events-none"
+              @error="r.img = r.original"
             />
             <div class="flex flex-col gap-[3px]">
               <span class="text-sm font-semibold leading-tight">{{
@@ -118,8 +124,9 @@
         <div
           class="border-t border-gray-200 px-[18px] py-3.5 text-[11px] leading-relaxed text-gray-500"
         >
-          Drag a row onto a day. On touch, tap to select then tap a day &mdash;
-          the same store action either way.
+          Drag a row onto a day. On touch, tap to select then tap a day. With a
+          keyboard, press Enter on a row and then on a day. It is the same store
+          action every way.
         </div>
       </section>
 
@@ -195,8 +202,11 @@
             @drop="onDrop(day, $event)"
             @click="onDayClick(day)"
           >
-            <div
-              class="px-3 pt-3 pb-2.5 border-b border-gray-200 flex flex-col gap-[3px]"
+            <!-- The keyboard's way in to the day. Its click is the column's. -->
+            <button
+              type="button"
+              :aria-disabled="String(!selected)"
+              class="w-full px-3 pt-3 pb-2.5 border-0 border-b border-solid border-gray-200 bg-transparent text-left flex flex-col gap-[3px]"
             >
               <span class="text-xs font-semibold tracking-[.1em] uppercase">{{
                 day
@@ -204,7 +214,10 @@
               <span class="text-[11px] text-gray-500">{{
                 dayTotalsLabel(day)
               }}</span>
-            </div>
+              <span v-if="selected" class="sr-only"
+                >Place the selected recipe here</span
+              >
+            </button>
             <div class="flex-1 p-2.5 flex flex-col gap-2">
               <div
                 v-for="item in dayItems(day)"
@@ -407,6 +420,9 @@ export default {
         img:
           relative &&
           `/sites/default/files/styles/druxt_thumb_4_3/public/${relative}`,
+        // Drupal makes a derivative only for an address with its token, which
+        // JSON:API does not give. Until one exists, the original is shown.
+        original: relative && `/sites/default/files/${relative}`,
         meta: `${(category || '').toLowerCase()} · ${prep + cook} min · ${(difficulty || '').toLowerCase()}`,
       }
     })
@@ -546,7 +562,8 @@ export default {
         ? event.dataTransfer.getData('text/plain')
         : ''
       const id = raw || (this.dragging || {}).id
-      if (id) {
+      // Anything can be dropped here, such as text from another page.
+      if (this.byId[id]) {
         this.$store.dispatch('plan/place', {
           day,
           id,
