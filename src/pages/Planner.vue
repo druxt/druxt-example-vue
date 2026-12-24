@@ -570,7 +570,8 @@ export default {
           fromDay: (this.dragging || {}).fromDay,
         })
       }
-      this.dragging = null
+      // A drag from another page has no `dragend` here to end it.
+      this.onDragEnd()
     },
   },
 }

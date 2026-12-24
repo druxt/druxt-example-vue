@@ -102,16 +102,19 @@ test('dropping anything but a recipe places nothing', async ({ page }) => {
   await page.goto('/')
   await expect(rows(page).first()).toBeVisible()
   // `constructor` is a name every object has, and not a recipe's.
+  const day = page.locator('[data-testid="mp-day"][data-day="Thu"]')
+  const highlight = /bg-\[#fef2f0\]/
   for (const text of ['hello', 'constructor']) {
-    await page
-      .locator('[data-testid="mp-day"][data-day="Thu"]')
-      .evaluate((element, dropped) => {
-        const dataTransfer = new DataTransfer()
-        dataTransfer.setData('text/plain', dropped)
-        element.dispatchEvent(
-          new DragEvent('drop', { dataTransfer, bubbles: true }),
-        )
-      }, text)
+    await day.dispatchEvent('dragenter')
+    await expect(day).toHaveClass(highlight)
+    await day.evaluate((element, dropped) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.setData('text/plain', dropped)
+      element.dispatchEvent(
+        new DragEvent('drop', { dataTransfer, bubbles: true }),
+      )
+    }, text)
+    await expect(day).not.toHaveClass(highlight)
   }
   await expect(count(page)).toHaveText('0')
 })
