@@ -33,82 +33,85 @@
       v-else
       class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] xl:grid-rows-[auto_auto_1fr] gap-3 sm:gap-6 xl:gap-8 items-start"
     >
-      <section
-        class="sticky top-2 xl:static border border-gray-200 bg-white xl:row-span-3"
-        aria-label="Recipe library"
-      >
-        <div class="border-b border-gray-200 px-3 xl:px-[18px] py-2 xl:py-4">
-          <h2 class="m-0 text-xs font-semibold sm:tracking-[.12em] uppercase">
-            <span class="hidden sm:inline">Recipe library</span>
-            <span class="sm:hidden">Recipes</span>
-          </h2>
-          <p class="m-0 mt-1 text-xs text-gray-500 hidden xl:block">
-            {{ libraryCountLabel }}
-          </p>
-        </div>
-        <!-- One row that scrolls, until there is height to wrap. -->
-        <div
-          class="border-b border-gray-200 px-3 xl:px-[18px] py-2 xl:py-3 flex xl:flex-wrap gap-1.5 overflow-x-auto"
+      <!-- As tall as the week, so the library stops where the week does. -->
+      <div class="self-stretch xl:row-span-3">
+        <section
+          class="sticky top-2 border border-gray-200 bg-white"
+          aria-label="Recipe library"
         >
-          <button
-            v-for="chip in chips"
-            :key="chip"
-            data-testid="mp-chip"
-            :data-cat="chip"
-            type="button"
-            class="shrink-0 border px-2.5 py-[5px] text-[11px] font-medium cursor-pointer"
-            :class="
-              chip === cat
-                ? 'border-gray-900 bg-gray-900 text-white'
-                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-900 hover:text-gray-900'
-            "
-            @click="cat = chip"
-          >
-            {{ chip }}
-          </button>
-        </div>
-        <div
-          class="max-h-[280px] sm:max-h-[330px] xl:max-h-[640px] overflow-auto"
-        >
+          <div class="border-b border-gray-200 px-3 xl:px-[18px] py-2 xl:py-4">
+            <h2 class="m-0 text-xs font-semibold sm:tracking-[.12em] uppercase">
+              <span class="hidden sm:inline">Recipe library</span>
+              <span class="sm:hidden">Recipes</span>
+            </h2>
+            <p class="m-0 mt-1 text-xs text-gray-500 hidden xl:block">
+              {{ libraryCountLabel }}
+            </p>
+          </div>
+          <!-- One row that scrolls, until there is height to wrap. -->
           <div
-            v-for="r in visibleRecipes"
-            :key="r.id"
-            data-testid="mp-row"
-            :data-id="r.id"
-            draggable="true"
-            role="button"
-            tabindex="0"
-            :aria-pressed="String(!!isSelected(r.id))"
-            class="flex gap-2 sm:gap-3 px-3 xl:px-[18px] py-2 xl:py-3 border-b border-gray-100 cursor-grab items-center hover:bg-gray-50"
-            @dragstart="onRowDragStart(r, $event)"
-            @dragend="onDragEnd"
-            @click="select(r.id)"
-            @keydown.enter.prevent="select(r.id)"
-            @keydown.space.prevent="select(r.id)"
+            class="border-b border-gray-200 px-3 xl:px-[18px] py-2 xl:py-3 flex xl:flex-wrap gap-1.5 overflow-x-auto"
           >
-            <img
-              :src="r.img"
-              alt=""
-              class="w-14 h-14 shrink-0 object-cover hidden sm:block pointer-events-none"
-              @error="r.img = r.original"
-            />
-            <div class="min-w-0 flex flex-col gap-[3px]">
-              <span
-                class="text-[13px] sm:text-sm font-semibold leading-tight"
-                >{{ r.title }}</span
-              >
-              <span class="text-[11px] text-gray-500">{{ r.meta }}</span>
-              <span
-                v-if="isSelected(r.id)"
-                data-testid="mp-selected-hint"
-                class="text-[11px] font-semibold text-accent"
-              >
-                Selected: now a day
-              </span>
+            <button
+              v-for="chip in chips"
+              :key="chip"
+              data-testid="mp-chip"
+              :data-cat="chip"
+              type="button"
+              class="shrink-0 border px-2.5 py-[5px] text-[11px] font-medium cursor-pointer"
+              :class="
+                chip === cat
+                  ? 'border-gray-900 bg-gray-900 text-white'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-gray-900 hover:text-gray-900'
+              "
+              @click="cat = chip"
+            >
+              {{ chip }}
+            </button>
+          </div>
+          <div
+            class="max-h-[280px] sm:max-h-[330px] xl:max-h-[min(640px,max(200px,calc(100vh-190px)))] overflow-auto"
+          >
+            <div
+              v-for="r in visibleRecipes"
+              :key="r.id"
+              data-testid="mp-row"
+              :data-id="r.id"
+              draggable="true"
+              role="button"
+              tabindex="0"
+              :aria-pressed="String(!!isSelected(r.id))"
+              class="flex gap-2 sm:gap-3 px-3 xl:px-[18px] py-2 xl:py-3 border-b border-gray-100 cursor-grab items-center hover:bg-gray-50"
+              @dragstart="onRowDragStart(r, $event)"
+              @dragend="onDragEnd"
+              @click="select(r.id)"
+              @keydown.enter.prevent="select(r.id)"
+              @keydown.space.prevent="select(r.id)"
+            >
+              <img
+                :src="r.img"
+                alt=""
+                class="w-14 h-14 shrink-0 object-cover hidden sm:block pointer-events-none"
+                @error="r.img = r.original"
+              />
+              <div class="min-w-0 break-words flex flex-col gap-[3px]">
+                <span
+                  class="text-[13px] sm:text-sm font-semibold leading-tight"
+                  >{{ r.title }}</span
+                >
+                <span class="text-[11px] text-gray-500">{{ r.meta }}</span>
+                <span
+                  v-if="isSelected(r.id)"
+                  data-testid="mp-selected-hint"
+                  class="text-[11px] font-semibold text-accent"
+                >
+                  Selected: now a day
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <div
         class="order-3 col-span-2 xl:order-none xl:col-span-1 grid grid-cols-2 sm:grid-cols-4 border border-gray-200 sm:divide-x divide-gray-200"
@@ -201,7 +204,7 @@
             >
           </button>
           <div
-            class="flex-1 min-w-0 px-2 xl:p-2.5 flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap xl:flex-col gap-2"
+            class="flex-1 min-w-0 px-2 xl:p-2 2xl:p-2.5 flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap xl:flex-col gap-2"
             :class="
               dayItems(day).length
                 ? 'pb-2 sm:py-2 xl:py-2.5'
@@ -215,7 +218,7 @@
               :data-day="day"
               :data-id="item.id"
               draggable="true"
-              class="border border-gray-200 border-l-[3px] border-l-accent px-2.5 py-2 flex flex-col gap-[5px] cursor-grab bg-white"
+              class="max-w-full break-words border border-gray-200 border-l-[3px] border-l-accent px-2.5 xl:pl-2 xl:pr-1 2xl:px-2.5 py-2 flex flex-col gap-[5px] cursor-grab bg-white"
               @dragstart.stop="onItemDragStart(day, item.id, $event)"
               @dragend="onDragEnd"
             >

@@ -2,11 +2,11 @@
 
 A meal planner that uses [Druxt](https://druxtjs.org) in a plain Vue 2 app, without Nuxt. Drag a recipe onto a day, and the totals and shopping list follow.
 
-[![A week of recipes in the meal planner, with the recipe library, the totals and the shopping list](docs/plan.webp)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x)
+[![A week of recipes in the meal planner, with the recipe library, the totals and the shopping list](docs/plan.webp)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x?file=src/pages/Planner.vue&view=preview)
 
 ## Try it
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz_small.svg)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x)
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz_small.svg)](https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x?file=src/pages/Planner.vue&view=preview)
 
 Or on your own machine, with Node.js 20 or later:
 

@@ -15,7 +15,7 @@
   "license": "MIT",
   "links": {
     "repository": "https://github.com/druxt/druxt-example-vue",
-    "stackblitz": "https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x"
+    "stackblitz": "https://stackblitz.com/github/druxt/druxt-example-vue/tree/1.0.x?file=src/pages/Planner.vue&view=preview"
   },
   "stackblitz": {
     "repo": "druxt/druxt-example-vue",
