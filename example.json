@@ -21,6 +21,6 @@
     "repo": "druxt/druxt-example-vue",
     "branch": "1.0.x",
     "file": "src/pages/Planner.vue",
-    "view": "both"
+    "view": "preview"
   }
 }

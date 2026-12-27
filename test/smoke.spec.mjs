@@ -128,3 +128,34 @@ test('a thumbnail that is missing shows the original', async ({ page }) => {
     .poll(() => image.evaluate((element) => element.naturalWidth))
     .toBeGreaterThan(0)
 })
+
+// The sizes an online editor gives the app: beside the code, then on its own.
+for (const width of [287, 390, 974]) {
+  test(`at ${width} pixels, a recipe and the whole week are in view together`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 608 })
+    await page.goto('/')
+    const row = rows(page).first()
+    await expect(row).toBeInViewport({ ratio: 1 })
+    const days = page.getByTestId('mp-day')
+    await expect(days).toHaveCount(7)
+    for (const day of await days.all())
+      await expect(day).toBeInViewport({ ratio: 1 })
+
+    await row.dragTo(page.locator('[data-testid="mp-day"][data-day="Fri"]'))
+    await expect(
+      page.locator('[data-testid="mp-item"][data-day="Fri"]'),
+    ).toHaveCount(1)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    // Further down the week, the recipes are still beside it.
+    await page
+      .locator('[data-testid="mp-day"][data-day="Sun"]')
+      .evaluate((day) => day.scrollIntoView({ block: 'start' }))
+    await expect(row).toBeInViewport()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+  })
+}
