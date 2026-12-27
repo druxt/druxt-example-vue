@@ -128,3 +128,83 @@ test('a thumbnail that is missing shows the original', async ({ page }) => {
     .poll(() => image.evaluate((element) => element.naturalWidth))
     .toBeGreaterThan(0)
 })
+
+// The sizes an online editor gives the app: beside the code, then on its own.
+for (const width of [287, 390, 974]) {
+  test(`at ${width} pixels, a recipe and the whole week are in view together`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 608 })
+    await page.goto('/')
+    const row = rows(page).first()
+    await expect(row).toBeInViewport({ ratio: 1 })
+    const days = page.getByTestId('mp-day')
+    await expect(days).toHaveCount(7)
+    for (const day of await days.all())
+      await expect(day).toBeInViewport({ ratio: 1 })
+
+    await row.dragTo(page.locator('[data-testid="mp-day"][data-day="Fri"]'))
+    await expect(
+      page.locator('[data-testid="mp-item"][data-day="Fri"]'),
+    ).toHaveCount(1)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+  })
+}
+
+for (const width of [287, 974, 1280]) {
+  test(`at ${width} pixels, the recipes follow the week and stop where it ends`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 608 })
+    await page.goto('/')
+    const day = (name) =>
+      page.locator(`[data-testid="mp-day"][data-day="${name}"]`)
+    for (let i = 0; i < 6; i++) {
+      await rows(page).nth(i).click()
+      await day(i % 2 ? 'Mon' : 'Tue')
+        .getByRole('button')
+        .first()
+        .click()
+    }
+    const library = page.getByRole('region', { name: 'Recipe library' })
+    const box = (of) => of.evaluate((el) => el.getBoundingClientRect().toJSON())
+
+    await day('Mon').evaluate((el) =>
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 20),
+    )
+    expect((await box(library)).top).toBeCloseTo(8, 0)
+
+    // What comes after the week is not under the recipes.
+    const after = page.getByRole('heading', { name: 'Shopping list' })
+    await after.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+    const [list, next] = [await box(library), await box(after)]
+    expect(list.bottom <= next.top || list.right <= next.left).toBe(true)
+  })
+}
+
+test('a title of one long word stays in its card', async ({ page }) => {
+  await page.route('**/jsonapi/node/recipe**', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.data[0].attributes.title = 'Rindfleischetikettierungsgesetz'.repeat(2)
+    await route.fulfill({ response, json })
+  })
+  await page.setViewportSize({ width: 287, height: 608 })
+  await page.goto('/')
+  const row = rows(page).filter({ hasText: 'Rindfleisch' })
+  await row.click()
+  await page
+    .locator('[data-testid="mp-day"][data-day="Mon"]')
+    .getByRole('button')
+    .first()
+    .click()
+  for (const el of [row, page.getByTestId('mp-item')])
+    expect(await el.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(287)
+})
