@@ -32,7 +32,7 @@ DRUXT_BASE_URL=https://drupal.example.com npm run dev
 
 The site needs the Umami demo content, the [Druxt module](https://www.drupal.org/project/druxt) and the `druxt_thumb_4_3` image style.
 
-For a build made with `npm run build`, have your web server pass `/jsonapi`, `/en/jsonapi` and `/sites/default/files` to Drupal.
+For a build made with `npm run build`, have your web server pass `/en/jsonapi` and `/sites/default/files` to Drupal.
 
 ## Tests
 

@@ -44,12 +44,6 @@ const mock = (proxies) => {
   }
 }
 
-// Same proxy rationale as the other examples: JSON:API/router/file requests
-// must go through this app's own origin, not an absolute backend URL, or
-// they break for anyone viewing this app through a different origin than
-// the backend (e.g. a tunnel). Nuxt's druxt-router/druxt modules set this
-// up automatically via @nuxtjs/proxy; without Nuxt, it's Vite's own
-// server.proxy option, configured by hand.
 /**
  * Takes one line out of the `druxt` package for a production build.
  *
@@ -75,13 +69,10 @@ const withoutNuxtModuleMeta = () => ({
   },
 })
 
-const PATHS = [
-  '/jsonapi',
-  '/en/jsonapi',
-  '/es/jsonapi',
-  '/router/translate-path',
-  '/sites/default/files',
-]
+// What the app asks Drupal for: JSON:API in English, and the pictures. It asks
+// its own origin, which keeps working behind a tunnel or an online editor. In
+// a Nuxt site, the Druxt module's `proxy` option sets this up.
+const PATHS = ['/en/jsonapi', '/sites/default/files']
 
 export default defineConfig(({ command }) => {
   // A build reads no Drupal: the app asks its own origin, and the server in

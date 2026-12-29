@@ -129,6 +129,31 @@ test('a thumbnail that is missing shows the original', async ({ page }) => {
     .toBeGreaterThan(0)
 })
 
+test('a thumbnail comes from where Drupal keeps its files', async ({
+  page,
+}) => {
+  await page.route('**/jsonapi/node/recipe**', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replaceAll(
+      '/sites/default/files/',
+      '/sites/cms.example.com/files/',
+    )
+    await route.fulfill({ response, body })
+  })
+  const styled = page.waitForRequest(
+    '**/sites/cms.example.com/files/styles/druxt_thumb_4_3/public/*.jpg',
+  )
+  await page.goto('/')
+  await styled
+})
+
+test('it says when Drupal does not answer', async ({ page }) => {
+  await page.route('**/jsonapi**', (route) => route.fulfill({ status: 503 }))
+  await page.goto('/')
+  await expect(page.getByText("Couldn't reach the backend.")).toBeVisible()
+  await expect(rows(page)).toHaveCount(0)
+})
+
 // The sizes an online editor gives the app: beside the code, then on its own.
 for (const width of [287, 390, 974]) {
   test(`at ${width} pixels, a recipe and the whole week are in view together`, async ({
