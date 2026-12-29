@@ -14,15 +14,12 @@
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-// The druxt store indexes resources as resources[type][id][prefix] where
-// prefix is the langcode the fetch used - resources fetched without one
-// (this app's own collection query) land under the key "undefined", while
-// DruxtEntity-fetched ones land under 'en'. Resolve whichever is present.
-const storedResource = (rootState, type, id) => {
-  const byId = (((rootState.druxt || {}).resources || {})[type] || {})[id]
-  const entry = Object.values(byId || {})[0]
-  return (entry || {}).data
-}
+// The language to read Drupal in.
+export const LANGCODE = 'en'
+
+// Druxt's store keeps each resource at resources[type][id][langcode].
+const storedResource = ({ druxt }, type, id) =>
+  druxt.resources[type]?.[id]?.[LANGCODE]?.data
 
 const emptyPlan = () => DAYS.reduce((plan, day) => ({ ...plan, [day]: [] }), {})
 

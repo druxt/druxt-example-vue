@@ -14,16 +14,10 @@
       </p>
     </header>
 
-    <div
-      v-if="$fetchState.pending"
-      class="text-sm text-gray-500 py-24 text-center"
-    >
+    <div v-if="loading" class="text-sm text-gray-500 py-24 text-center">
       Loading recipes&hellip;
     </div>
-    <div
-      v-else-if="$fetchState.error"
-      class="text-sm text-gray-500 py-24 text-center"
-    >
+    <div v-else-if="error" class="text-sm text-gray-500 py-24 text-center">
       Couldn't reach the backend.
     </div>
 
@@ -300,10 +294,9 @@
               that talks to JSON:API and nothing else.
             </p>
             <p class="m-0">
-              Everything Nuxt would wire automatically is done by hand in
-              <code class="font-mono text-xs">src/main.js</code>: client
-              injection, the Druxt store modules, the fetch mixin, and component
-              registration.
+              What the Druxt module sets up in a Nuxt site is done by hand in
+              <code class="font-mono text-xs">src/main.js</code>: it creates
+              Druxt's client and adds Druxt's store to Vuex.
             </p>
             <p class="m-0">
               <strong class="text-gray-900">Three ways in.</strong> Dragging,
@@ -329,12 +322,14 @@
 // drupal-jsonapi-params is Babel-compiled ESM with no default export -
 // Nuxt's webpack interop hides this, Vite does not.
 import { DrupalJsonApiParams } from 'drupal-jsonapi-params'
-import { DAYS } from '../store/plan'
+import { DAYS, LANGCODE } from '../store/plan'
 
 export default {
   data: () => ({
     DAYS,
     recipes: [],
+    loading: true,
+    error: null,
     cat: 'All',
     // The in-flight drag - kept here (not in the store) because it is
     // purely pointer state: which recipe a drop should place, and which
@@ -344,74 +339,13 @@ export default {
     dragging: null,
   }),
 
-  async fetch() {
-    const type = 'node--recipe'
-    const resources = await this.$store.dispatch('druxt/getCollection', {
-      type,
-      query: new DrupalJsonApiParams()
-        .addFilter('status', '1')
-        .addSort('created', 'DESC')
-        .addFields(type, [
-          'title',
-          'field_difficulty',
-          'field_preparation_time',
-          'field_cooking_time',
-          'field_ingredients',
-          'field_recipe_category',
-          'field_media_image',
-        ])
-        .addInclude([
-          'field_media_image',
-          'field_media_image.field_media_image',
-          'field_recipe_category',
-        ])
-        .addFields('media--image', ['field_media_image'])
-        .addFields('file--file', ['uri'])
-        .addFields('taxonomy_term--recipe_category', ['name'])
-        .addPageLimit(50),
-    })
-
-    const included = Object.fromEntries(
-      (resources.included || []).map((resource) => [resource.id, resource]),
-    )
-    // Relationship data is an array for multi-value fields (category) and
-    // a plain object for single-value fields (image refs) - normalize to
-    // the first reference either way.
-    const first = (relationship) => {
-      const data = (relationship || {}).data
-      return Array.isArray(data) ? data[0] : data
+  async created() {
+    try {
+      this.recipes = await this.getRecipes()
+    } catch (error) {
+      this.error = error
     }
-
-    this.recipes = (resources.data || []).map((resource) => {
-      const attributes = resource.attributes
-      const mediaRef = first(resource.relationships.field_media_image)
-      const media = mediaRef && included[mediaRef.id]
-      const fileRef = media && first(media.relationships.field_media_image)
-      const file = fileRef && included[fileRef.id]
-      const uri = file && file.attributes.uri.value
-      const relative = uri && uri.replace(/^public:\/\//, '')
-      const categoryRef = first(resource.relationships.field_recipe_category)
-      const term = categoryRef && included[categoryRef.id]
-      const prep = attributes.field_preparation_time || 0
-      const cook = attributes.field_cooking_time || 0
-      const category = term && term.attributes.name
-      const difficulty = attributes.field_difficulty
-      return {
-        id: resource.id,
-        title: attributes.title,
-        category,
-        minutes: prep + cook,
-        // Pre-generated backend derivative (druxt_thumb_4_3, 240x180)
-        // for the 56px library thumbnail.
-        img:
-          relative &&
-          `/sites/default/files/styles/druxt_thumb_4_3/public/${relative}`,
-        // Drupal makes a derivative only for an address with its token, which
-        // JSON:API does not give. Until one exists, the original is shown.
-        original: relative && `/sites/default/files/${relative}`,
-        meta: `${(category || '').toLowerCase()} · ${prep + cook} min · ${(difficulty || '').toLowerCase()}`,
-      }
-    })
+    this.loading = false
   },
 
   computed: {
@@ -472,6 +406,79 @@ export default {
   },
 
   methods: {
+    async getRecipes() {
+      const type = 'node--recipe'
+      const resources = await this.$store.dispatch('druxt/getCollection', {
+        type,
+        prefix: LANGCODE,
+        query: new DrupalJsonApiParams()
+          .addFilter('status', '1')
+          .addSort('created', 'DESC')
+          .addFields(type, [
+            'title',
+            'field_difficulty',
+            'field_preparation_time',
+            'field_cooking_time',
+            'field_ingredients',
+            'field_recipe_category',
+            'field_media_image',
+          ])
+          .addInclude([
+            'field_media_image',
+            'field_media_image.field_media_image',
+            'field_recipe_category',
+          ])
+          .addFields('media--image', ['field_media_image'])
+          .addFields('file--file', ['uri'])
+          .addFields('taxonomy_term--recipe_category', ['name'])
+          .addPageLimit(50),
+      })
+
+      const included = Object.fromEntries(
+        (resources.included || []).map((resource) => [resource.id, resource]),
+      )
+      // Relationship data is an array for multi-value fields (category) and
+      // a plain object for single-value fields (image refs) - normalize to
+      // the first reference either way.
+      const first = (relationship) => {
+        const data = (relationship || {}).data
+        return Array.isArray(data) ? data[0] : data
+      }
+
+      return (resources.data || []).map((resource) => {
+        const attributes = resource.attributes
+        const mediaRef = first(resource.relationships.field_media_image)
+        const media = mediaRef && included[mediaRef.id]
+        const fileRef = media && first(media.relationships.field_media_image)
+        const file = fileRef && included[fileRef.id]
+        const original = file && file.attributes.uri.url
+        const categoryRef = first(resource.relationships.field_recipe_category)
+        const term = categoryRef && included[categoryRef.id]
+        const prep = attributes.field_preparation_time || 0
+        const cook = attributes.field_cooking_time || 0
+        const category = term && term.attributes.name
+        const difficulty = attributes.field_difficulty
+        return {
+          id: resource.id,
+          title: attributes.title,
+          category,
+          minutes: prep + cook,
+          // Pre-generated backend derivative (druxt_thumb_4_3, 240x180)
+          // for the 56px library thumbnail.
+          img:
+            original &&
+            original.replace(
+              '/files/',
+              '/files/styles/druxt_thumb_4_3/public/',
+            ),
+          // Drupal makes a derivative only for an address with its token, which
+          // JSON:API does not give. Until one exists, the original is shown.
+          original,
+          meta: `${(category || '').toLowerCase()} · ${prep + cook} min · ${(difficulty || '').toLowerCase()}`,
+        }
+      })
+    },
+
     isSelected(id) {
       return this.selected && this.selected.id === id && !this.selected.fromDay
     },
